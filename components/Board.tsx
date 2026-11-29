@@ -86,6 +86,10 @@ import { ZoomBar } from "./ZoomBar";
 const HANDLE_HIT = 7;
 const ERASER_RADIUS = 14;
 const CLICK_SIZE_THRESHOLD = 4;
+/** Fingers are blunter than a mouse: widen every hit target for touch. */
+const TOUCH_SLOP = 11;
+const LONG_PRESS_MS = 460;
+const LONG_PRESS_SLOP = 10;
 
 type Gesture =
   | { kind: "none" }
@@ -103,7 +107,8 @@ type Gesture =
   | { kind: "resize"; handle: Handle; startBox: Box; originals: Element[] }
   | { kind: "endpoint"; which: "start" | "end"; original: Element }
   | { kind: "connect"; fromId: string; fromSide: Side; origin: Point }
-  | { kind: "marquee"; start: Point; baseIds: Set<string> };
+  | { kind: "marquee"; start: Point; baseIds: Set<string> }
+  | { kind: "pinch"; dist: number; mid: Point; cam: Camera };
 
 /** Connectors are poor snap targets — their box is just the chord. */
 function isConnector(el: Element): boolean {
@@ -111,7 +116,7 @@ function isConnector(el: Element): boolean {
 }
 
 /** The connection port under a screen point, if any. */
-function portAt(sp: Point, box: Box, cam: Camera): Side | null {
+function portAt(sp: Point, box: Box, cam: Camera, pad = 0): Side | null {
   const tl = worldToScreen({ x: box.x, y: box.y }, cam);
   const ports = portPositions({
     x: tl.x,
@@ -121,7 +126,7 @@ function portAt(sp: Point, box: Box, cam: Camera): Side | null {
   });
   for (const side of SIDES) {
     const p = ports[side];
-    if (Math.hypot(sp.x - p.x, sp.y - p.y) <= PORT_HIT) return side;
+    if (Math.hypot(sp.x - p.x, sp.y - p.y) <= PORT_HIT + pad) return side;
   }
   return null;
 }
@@ -175,6 +180,10 @@ export default function Board() {
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const gesture = useRef<Gesture>({ kind: "none" });
+  /** Every finger currently on the canvas, so two of them can pinch. */
+  const pointers = useRef(new Map<number, Point>());
+  const longPress = useRef<number | null>(null);
+  const longPressAt = useRef<Point | null>(null);
   const clipboard = useRef<Element[]>([]);
   const draftRef = useRef<Element | null>(null);
   const didInitCamera = useRef(false);
@@ -542,17 +551,119 @@ export default function Board() {
 
   /* ----------------------------- pointer -------------------------------- */
 
+  const cancelLongPress = useCallback(() => {
+    if (longPress.current !== null) {
+      window.clearTimeout(longPress.current);
+      longPress.current = null;
+    }
+    longPressAt.current = null;
+  }, []);
+
+  /**
+   * Abandons whatever drag is in flight and leaves no trace of it — a second
+   * finger landing mid-drag becomes a pinch, and a long press becomes a menu.
+   */
+  const cancelGesture = useCallback(() => {
+    const g = gesture.current;
+    gesture.current = { kind: "none" };
+    switch (g.kind) {
+      case "pen":
+      case "draw":
+        setDraft(null);
+        break;
+      case "connect":
+        setDraft(null);
+        setConnectTarget(null);
+        break;
+      case "move":
+      case "resize":
+      case "endpoint":
+      case "erase":
+        scene.cancel();
+        break;
+      case "marquee":
+        setMarquee(null);
+        break;
+    }
+    setGuides((gs) => (gs.length > 0 ? [] : gs));
+  }, [scene]);
+
+  /**
+   * Opens the shape menu: from a right-click, or from a long press, which is
+   * all touch has.
+   */
+  const openMenuAt = useCallback(
+    (sp: Point, client: Point, pad = 0) => {
+      if (editingRef.current) commitEditing();
+      const cam = cameraRef.current;
+      const wp = screenToWorld(sp, cam);
+      const tol = (6 + pad) / cam.zoom;
+      const els = scene.elementsRef.current;
+      let target: Element | null = null;
+      for (let i = els.length - 1; i >= 0; i--) {
+        if (hitTest(els[i], wp, tol)) {
+          target = els[i];
+          break;
+        }
+      }
+      if (target) {
+        if (!selectedRef.current.has(target.id)) setSelectedIds(new Set([target.id]));
+      } else {
+        setSelectedIds(new Set());
+      }
+      setTool("select");
+      setMenu({ x: client.x, y: client.y, world: wp, target });
+    },
+    [commitEditing, scene.elementsRef],
+  );
+
   const onPointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     if (e.button === 2) return;
     const sp = pointOf(e);
     const wp = screenToWorld(sp, camera);
+    const pad = e.pointerType === "touch" ? TOUCH_SLOP : 0;
     canvasRef.current?.setPointerCapture(e.pointerId);
+    // A primary pointer is the first contact of a fresh gesture, so anything
+    // still listed is a finger whose up event never arrived.
+    if (e.isPrimary) pointers.current.clear();
+    pointers.current.set(e.pointerId, sp);
+    cancelLongPress();
+
+    // Two fingers zoom and pan the board together, whatever the active tool —
+    // so a pinch never leaves a stray stroke or selection behind.
+    if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()];
+      cancelGesture();
+      setMenu(null);
+      gesture.current = {
+        kind: "pinch",
+        dist: Math.max(Math.hypot(b.x - a.x, b.y - a.y), 1),
+        mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+        cam: cameraRef.current,
+      };
+      return;
+    }
+    // A third finger joins an existing pinch without disturbing it.
+    if (pointers.current.size > 2 || gesture.current.kind === "pinch") return;
+
     if (editingRef.current) commitEditing();
     // The canvas no longer takes focus on click, so move focus off whatever
     // panel control was last used, the way clicking the board used to.
     const active = document.activeElement as HTMLElement | null;
     if (active && active !== editorRef.current && active !== document.body) {
       active.blur();
+    }
+
+    // Touch has no right button, so a press that stays put opens the menu.
+    if (e.pointerType === "touch" && tool === "select" && !spaceDown) {
+      const client = { x: e.clientX, y: e.clientY };
+      longPressAt.current = sp;
+      longPress.current = window.setTimeout(() => {
+        longPress.current = null;
+        longPressAt.current = null;
+        cancelGesture();
+        openMenuAt(sp, client, TOUCH_SLOP);
+      }, LONG_PRESS_MS);
     }
 
     if (tool === "pan" || spaceDown || e.button === 1) {
@@ -583,12 +694,12 @@ export default function Board() {
     }
 
     // --- select tool ---
-    const tol = 6 / camera.zoom;
+    const tol = (6 + pad) / camera.zoom;
     const selected = selectedElements;
 
     // Pulling a connector out of a port beats everything else.
     if (portsHost && portsBox) {
-      const side = portAt(sp, portsBox, camera);
+      const side = portAt(sp, portsBox, camera, pad);
       if (side) {
         const origin = anchorOn(portsBox, side);
         const arrow = createElement("arrow", origin.x, origin.y, {
@@ -623,11 +734,11 @@ export default function Board() {
         );
         gesture.current = { kind: "endpoint", which, original: cleared };
       };
-      if (Math.hypot(sp.x - a.x, sp.y - a.y) <= HANDLE_HIT + 2) {
+      if (Math.hypot(sp.x - a.x, sp.y - a.y) <= HANDLE_HIT + 2 + pad) {
         grabEndpoint("start");
         return;
       }
-      if (Math.hypot(sp.x - b.x, sp.y - b.y) <= HANDLE_HIT + 2) {
+      if (Math.hypot(sp.x - b.x, sp.y - b.y) <= HANDLE_HIT + 2 + pad) {
         grabEndpoint("end");
         return;
       }
@@ -642,7 +753,10 @@ export default function Board() {
       });
       for (const key of Object.keys(handles) as Exclude<Handle, "start" | "end">[]) {
         const p = handles[key];
-        if (Math.abs(sp.x - p.x) <= HANDLE_HIT && Math.abs(sp.y - p.y) <= HANDLE_HIT) {
+        if (
+          Math.abs(sp.x - p.x) <= HANDLE_HIT + pad &&
+          Math.abs(sp.y - p.y) <= HANDLE_HIT + pad
+        ) {
           scene.begin();
           gesture.current = {
             kind: "resize",
@@ -703,6 +817,13 @@ export default function Board() {
     const cam = cameraRef.current;
     const wp = screenToWorld(sp, cam);
     const g = gesture.current;
+    if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, sp);
+
+    // A press that wanders is a drag, not a long press.
+    const held = longPressAt.current;
+    if (held && Math.hypot(sp.x - held.x, sp.y - held.y) > LONG_PRESS_SLOP) {
+      cancelLongPress();
+    }
 
     // Track what the cursor is over so ports can appear, and keep them alive
     // while the cursor is on one (ports sit outside the shape).
@@ -744,6 +865,19 @@ export default function Board() {
     }
 
     switch (g.kind) {
+      case "pinch": {
+        const pts = [...pointers.current.values()];
+        if (pts.length < 2) break;
+        const [a, b] = pts;
+        const dist = Math.max(Math.hypot(b.x - a.x, b.y - a.y), 1);
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const zoom = clampZoom(g.cam.zoom * (dist / g.dist));
+        // Keep the world point that started between the fingers between them.
+        const anchor = screenToWorld(g.mid, g.cam);
+        setCamera({ zoom, x: anchor.x - mid.x / zoom, y: anchor.y - mid.y / zoom });
+        break;
+      }
+
       case "pan":
         setCamera({
           zoom: g.cam.zoom,
@@ -907,8 +1041,18 @@ export default function Board() {
 
   const onPointerUp = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     const g = gesture.current;
-    gesture.current = { kind: "none" };
+    pointers.current.delete(e.pointerId);
+    cancelLongPress();
     canvasRef.current?.releasePointerCapture?.(e.pointerId);
+
+    // Lifting one finger out of a pinch ends the gesture rather than starting
+    // a drag with whichever finger is still down.
+    if (g.kind === "pinch") {
+      if (pointers.current.size < 2) gesture.current = { kind: "none" };
+      return;
+    }
+
+    gesture.current = { kind: "none" };
     if (guides.length > 0) setGuides([]);
 
     switch (g.kind) {
@@ -1013,8 +1157,9 @@ export default function Board() {
   };
 
   const onDoubleClick = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (pointers.current.size > 1) return;
     const wp = screenToWorld(pointOf(e), camera);
-    const tol = 6 / camera.zoom;
+    const tol = (e.pointerType === "touch" ? 6 + TOUCH_SLOP : 6) / camera.zoom;
     for (let i = elements.length - 1; i >= 0; i--) {
       const el = elements[i];
       if (hitTest(el, wp, tol)) {
@@ -1476,11 +1621,14 @@ export default function Board() {
   const FORMAT_BAR_W = 352;
   const formatBar = useMemo(() => {
     if (!editingElement || !size.w) return null;
+    // The bar scrolls sideways once it no longer fits, so clamp against the
+    // width it actually gets rather than its ideal one.
+    const barW = Math.min(FORMAT_BAR_W, size.w - 24);
     const b = bounds(editingElement);
     const tl = worldToScreen({ x: b.x, y: b.y }, camera);
     const left = Math.min(
-      Math.max(tl.x + (b.w * camera.zoom) / 2 - FORMAT_BAR_W / 2, 12),
-      Math.max(size.w - FORMAT_BAR_W - 12, 12),
+      Math.max(tl.x + (b.w * camera.zoom) / 2 - barW / 2, 12),
+      Math.max(size.w - barW - 12, 12),
     );
     const above = tl.y - 56;
     // Flip below the element when there is no room above it.
@@ -1535,24 +1683,7 @@ export default function Board() {
         onDoubleClick={onDoubleClick}
         onContextMenu={(e) => {
           e.preventDefault();
-          if (editingRef.current) commitEditing();
-          const sp = pointOf(e);
-          const wp = screenToWorld(sp, camera);
-          const tol = 6 / camera.zoom;
-          let target: Element | null = null;
-          for (let i = elements.length - 1; i >= 0; i--) {
-            if (hitTest(elements[i], wp, tol)) {
-              target = elements[i];
-              break;
-            }
-          }
-          if (target) {
-            if (!selectedIds.has(target.id)) setSelectedIds(new Set([target.id]));
-          } else {
-            setSelectedIds(new Set());
-          }
-          setTool("select");
-          setMenu({ x: e.clientX, y: e.clientY, world: wp, target });
+          openMenuAt(pointOf(e), { x: e.clientX, y: e.clientY });
         }}
       />
 
@@ -1615,25 +1746,32 @@ export default function Board() {
         onTemplates={() => setShowTemplates(true)}
       />
 
-      <StylePanel
-        style={style}
-        tool={tool}
-        selection={selectedElements}
-        onChange={applyStyle}
-        onDelete={deleteSelection}
-        onDuplicate={duplicateSelection}
-        onReorder={reorder}
-      />
+      {/*
+       * On a desktop these three keep their own corners (the dock is
+       * display: contents). On a narrow screen the dock becomes a column that
+       * stacks them above one another, so nothing overlaps.
+       */}
+      <div className="bottom-dock">
+        <StylePanel
+          style={style}
+          tool={tool}
+          selection={selectedElements}
+          onChange={applyStyle}
+          onDelete={deleteSelection}
+          onDuplicate={duplicateSelection}
+          onReorder={reorder}
+        />
 
-      <Toolbar tool={tool} onPick={pickTool} />
+        <ZoomBar
+          zoom={camera.zoom}
+          onZoomIn={() => zoomAt(camera.zoom * 1.2)}
+          onZoomOut={() => zoomAt(camera.zoom / 1.2)}
+          onReset={() => zoomAt(1)}
+          onFit={() => fitToContent()}
+        />
 
-      <ZoomBar
-        zoom={camera.zoom}
-        onZoomIn={() => zoomAt(camera.zoom * 1.2)}
-        onZoomOut={() => zoomAt(camera.zoom / 1.2)}
-        onReset={() => zoomAt(1)}
-        onFit={() => fitToContent()}
-      />
+        <Toolbar tool={tool} onPick={pickTool} />
+      </div>
 
       <a
         className="card credit"

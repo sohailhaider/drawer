@@ -63,7 +63,7 @@ The workflow passes the project's base path (`/drawer`) to the build as
   other shapes, and snaps the last few pixels. Hold Alt to ignore them.
 - **Right-click** — on empty canvas, a quick shapes menu plus paste-here,
   select-all and templates; on a shape, its actions (edit, duplicate, reorder,
-  delete)
+  delete). On a touch screen, press and hold instead.
 - **Format text** — a toolbar appears above whatever you're typing in, with size,
   bold, alignment and colour. Works on free text, sticky notes and shape labels.
 - **Templates** — AWS system-design diagrams, an interview scaffold, and LLD
@@ -76,6 +76,10 @@ The workflow passes the project's base path (`/drawer`) to the build as
   opacity, four text sizes. With nothing selected the panel sets the defaults for
   what you draw next; with a selection it restyles it.
 - **Navigate** — scroll or space-drag to pan, Ctrl+scroll to zoom, zoom-to-fit
+- **Touch** — pinch with two fingers to zoom, drag with two to pan; one finger
+  draws, selects and moves. The chrome reflows for a phone: the file actions
+  collapse behind one button and the tool strip, style panel and zoom controls
+  stack above one another instead of overlapping.
 - **Keep** — the board autosaves to `localStorage`; export PNG (selection or whole
   board), or save/open a `.json` board file
 

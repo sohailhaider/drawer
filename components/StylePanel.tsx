@@ -231,7 +231,7 @@ export const StylePanel = memo(function StylePanel({
       </section>
 
       {selection.length > 0 && (
-        <section>
+        <section className="actions">
           <h2>
             {selection.length === 1 ? "Selected item" : `${selection.length} items`}
           </h2>

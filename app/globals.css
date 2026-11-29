@@ -32,6 +32,7 @@ body {
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 
 button {
@@ -43,13 +44,20 @@ button {
 .board {
   position: fixed;
   inset: 0;
+  /* Mobile browsers shrink the viewport as their chrome slides away; dvh
+     follows that, so the board is never taller than what you can see. */
+  height: 100dvh;
 }
 
 .board-canvas {
   position: absolute;
   inset: 0;
   display: block;
+  /* The canvas handles every gesture itself: one finger draws, two pinch. */
   touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /*
@@ -104,6 +112,8 @@ button {
 .card {
   position: absolute;
   z-index: 5;
+  -webkit-user-select: none;
+  user-select: none;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -143,6 +153,35 @@ button {
 .zoombar {
   right: 16px;
   bottom: 18px;
+}
+
+/*
+ * Wrapper around the style panel, the zoom controls and the tool strip. It
+ * generates no box on a wide screen, so each card keeps the corner it picks
+ * for itself; narrow screens turn it into a column that stacks them.
+ */
+.bottom-dock {
+  display: contents;
+}
+
+/* The overflow menu behind the top-right card, on narrow screens only. */
+.btn.narrow-only {
+  display: none;
+}
+
+.topbar-actions {
+  display: contents;
+}
+
+.topbar-sheet {
+  top: 58px;
+  right: 8px;
+  min-width: 212px;
+}
+
+.card.topbar-sheet button[role="menuitem"] {
+  justify-content: flex-start;
+  gap: 11px;
 }
 
 .panel {
@@ -851,36 +890,223 @@ kbd {
 
 /* ----------------------------- responsive ----------------------------- */
 
-@media (max-width: 760px) {
-  .panel {
-    top: auto;
-    /* Clears the relocated zoom bar. */
-    bottom: 132px;
-    left: 12px;
-    width: auto;
-    max-width: calc(100vw - 24px);
-    transform: none;
-    flex-direction: row;
-    align-items: flex-start;
-    gap: 14px;
-    overflow-x: auto;
+/*
+ * Narrow screens — and short ones, which is a phone held sideways — swap the
+ * four scattered cards for a column docked at the bottom, and collapse the
+ * file actions behind a single button at the top.
+ */
+@media (max-width: 760px), (max-height: 540px) {
+  .topbar-left,
+  .topbar-right {
+    top: calc(8px + env(safe-area-inset-top));
+    gap: 2px;
   }
 
-  .panel .swatches {
-    grid-template-columns: repeat(4, 1fr);
+  .topbar-left {
+    left: calc(8px + env(safe-area-inset-left));
+    padding-left: 10px;
   }
 
-  .panel section {
-    flex: none;
-    min-width: 116px;
+  .topbar-right {
+    right: calc(8px + env(safe-area-inset-right));
   }
 
   .brand-label {
     display: none;
   }
 
+  /* Templates keeps its icon; the word costs more than it is worth here. */
+  .btn.labelled span {
+    display: none;
+  }
 
-  .topbar-left {
-    padding-left: 8px;
+  .btn.labelled {
+    width: 38px;
+    padding: 0;
+  }
+
+  .topbar-actions,
+  .divider.wide-only {
+    display: none;
+  }
+
+  .btn.narrow-only {
+    display: grid;
+  }
+
+  .topbar-sheet {
+    top: calc(54px + env(safe-area-inset-top));
+    right: calc(8px + env(safe-area-inset-right));
+  }
+
+  /* Fingers need more to aim at than a mouse pointer does. */
+  .btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .divider {
+    margin: 0 3px;
+  }
+
+  .bottom-dock {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 0 calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom))
+      calc(8px + env(safe-area-inset-left));
+    /* Only the cards take taps — the gaps between them belong to the board. */
+    pointer-events: none;
+  }
+
+  .bottom-dock > * {
+    pointer-events: auto;
+  }
+
+  .bottom-dock .card {
+    position: static;
+    max-width: 100%;
+    transform: none;
+  }
+
+  .panel {
+    width: 100%;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 10px 12px;
+    overflow-x: auto;
+  }
+
+  .panel section {
+    flex: none;
+    min-width: 124px;
+  }
+
+  /* The panel scrolls sideways here, so the buttons that act on the selection
+     lead rather than trail — delete should never be a scroll away. */
+  .panel .actions {
+    order: -1;
+    min-width: 0;
+  }
+
+  .swatch {
+    width: 26px;
+    height: 26px;
+  }
+
+  .chip {
+    height: 34px;
+  }
+
+  .zoombar {
+    align-self: flex-end;
+  }
+
+  /* Every tool stays reachable: the strip wraps instead of scrolling. */
+  .toolbar {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 2px;
+    overflow: visible;
+  }
+
+  /* The shortcuts dialog carries the credit at every size. */
+  .credit {
+    display: none;
+  }
+
+  .formatbar {
+    max-width: calc(100vw - 24px);
+    overflow-x: auto;
+  }
+
+  /* Sit above the docked controls rather than behind them. */
+  .empty {
+    top: 40%;
+  }
+
+  .empty p {
+    max-width: calc(100vw - 48px);
+  }
+
+  .help,
+  .picker {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .help {
+    max-height: calc(100dvh - 32px);
+  }
+
+  .picker {
+    max-height: calc(100dvh - 32px);
+  }
+
+  .help-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .overlay {
+    padding: 10px;
+  }
+}
+
+/* Short screens have no room for a tall stack of style sections. */
+@media (max-height: 540px) {
+  .panel {
+    max-height: 42dvh;
+    overflow-y: auto;
+  }
+}
+
+/* A scrollbar inside a floating card is noise on a touch screen. */
+.panel::-webkit-scrollbar,
+.toolbar::-webkit-scrollbar,
+.formatbar::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/*
+ * Hover styling sticks after a tap on a touch screen, so leave it to pointers
+ * that can actually hover.
+ */
+@media (hover: none) {
+  .btn:hover:not(:disabled),
+  .chip:hover,
+  .zoom-value:hover {
+    background: transparent;
+  }
+
+  .chip:hover {
+    background: var(--panel);
+  }
+
+  .swatch:hover,
+  .color-dot:hover,
+  .aws-chip:hover,
+  .template-card:hover,
+  .empty-cta:hover {
+    transform: none;
+  }
+
+  .template-card:hover,
+  .empty-cta:hover {
+    border-color: var(--border);
+    box-shadow: none;
+  }
+
+  .empty-cta:hover {
+    box-shadow: var(--shadow);
+    color: var(--text);
   }
 }

@@ -35,8 +35,8 @@ const SECTIONS: { title: string; items: [string, string][] }[] = [
       ["Detach an arrow end", "Drag it to empty canvas"],
       ["Align to nearby shapes", "Drag — guides snap"],
       ["Ignore the guides", "Hold Alt while dragging"],
-      ["Quick shapes menu", "Right-click the canvas"],
-      ["Shape actions", "Right-click a shape"],
+      ["Quick shapes menu", "Right-click, or long press"],
+      ["Shape actions", "Right-click, or long press"],
       ["Format text", "Bar appears while typing"],
       ["Start from a template", "Templates, top left"],
     ],
@@ -55,6 +55,16 @@ const SECTIONS: { title: string; items: [string, string][] }[] = [
       ["Multi-select", "Drag on empty canvas, or Shift+click"],
     ],
   },
+  {
+    title: "Touch",
+    items: [
+      ["Zoom", "Pinch with two fingers"],
+      ["Pan", "Drag with two fingers"],
+      ["Draw, select, drag", "One finger"],
+      ["Edit text, note or label", "Double tap"],
+      ["Shape menu", "Press and hold"],
+    ],
+  },
 ];
 
 export function HelpOverlay({ onClose }: { onClose: () => void }) {
@@ -64,11 +74,11 @@ export function HelpOverlay({ onClose }: { onClose: () => void }) {
         className="card help"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
-        aria-label="Keyboard shortcuts"
+        aria-label="Shortcuts and gestures"
         aria-modal="true"
       >
         <header>
-          <h2>Shortcuts</h2>
+          <h2>Shortcuts &amp; gestures</h2>
           <button type="button" className="btn" onClick={onClose} aria-label="Close">
             <Icon name="close" />
           </button>

@@ -46,6 +46,17 @@ export function useScene(
     bump();
   }, []);
 
+  /**
+   * Drops the change in progress and puts the scene back as begin() found it.
+   * A second finger landing mid-drag turns the gesture into a pinch, and the
+   * half-finished move or resize should leave no trace.
+   */
+  const cancel = useCallback(() => {
+    const snap = pending.current;
+    pending.current = null;
+    if (snap && snap !== ref.current) setElements(snap);
+  }, [setElements]);
+
   /** One-shot change that becomes a single history entry. */
   const commit = useCallback(
     (next: Updater) => {
@@ -90,6 +101,7 @@ export function useScene(
     setElements,
     begin,
     end,
+    cancel,
     commit,
     undo,
     redo,

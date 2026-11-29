@@ -12,6 +12,10 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  // The board draws edge to edge; the chrome keeps itself clear of the notch
+  // and the home indicator with env(safe-area-inset-*).
+  viewportFit: "cover",
+  themeColor: "#f7f7f5",
 };
 
 export default function RootLayout({
