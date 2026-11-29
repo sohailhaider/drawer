@@ -787,6 +787,15 @@ kbd {
   .credit {
     padding: 8px 9px;
   }
+
+  /*
+   * The centred tool strip and the zoom controls start colliding at about
+   * 836px, and the zoom bar is painted last — so it sat on top of the final
+   * tool button and swallowed the click. Lift it onto its own line instead.
+   */
+  .zoombar {
+    bottom: 74px;
+  }
 }
 
 @media (max-width: 580px) {
@@ -845,7 +854,8 @@ kbd {
 @media (max-width: 760px) {
   .panel {
     top: auto;
-    bottom: 76px;
+    /* Clears the relocated zoom bar. */
+    bottom: 132px;
     left: 12px;
     width: auto;
     max-width: calc(100vw - 24px);

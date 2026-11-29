@@ -1319,11 +1319,18 @@ export default function Board() {
 
   useEffect(() => {
     if (!editing) return;
-    const node = editorRef.current;
-    if (!node) return;
-    node.focus();
-    const len = node.value.length;
-    node.setSelectionRange(len, len);
+    // Focus on the next frame, not during the click that started the edit.
+    // pointerdown is followed by a compatibility mousedown, and that moves
+    // focus to the body — blurring the editor, committing an edit that never
+    // happened, and (for new text) deleting the empty element straight away.
+    const frame = requestAnimationFrame(() => {
+      const node = editorRef.current;
+      if (!node) return;
+      node.focus();
+      const len = node.value.length;
+      node.setSelectionRange(len, len);
+    });
+    return () => cancelAnimationFrame(frame);
   }, [editing]);
 
   const editorStyle = useMemo(() => {
