@@ -1,8 +1,23 @@
+<div align="center">
+
 # Drawer
 
-A small infinite whiteboard for quick diagrams — pen, shapes, arrows, text and sticky
-notes on a pannable, zoomable canvas. Next.js + React, no backend, no dependencies
-beyond the framework itself.
+**An infinite whiteboard for system design and low-level design diagrams.**
+
+### [→ Open the live board](https://sohailhaider.github.io/drawer/)
+
+[![MIT licence](https://img.shields.io/badge/licence-MIT-1f2328?style=flat-square)](LICENSE)
+[![Built with Next.js](https://img.shields.io/badge/Next.js-15-1f2328?style=flat-square)](https://nextjs.org)
+[![No backend](https://img.shields.io/badge/backend-none-7aa116?style=flat-square)](#how-its-put-together)
+
+![A three-tier AWS web application diagram on the Drawer board](docs/screenshot.jpg)
+
+</div>
+
+Pen, shapes, arrows, text and sticky notes on a pannable, zoomable canvas — plus AWS
+architecture templates, connectors that stay attached to the shapes they join, and
+alignment guides that snap things straight. Nothing to install and nothing to sign
+into: it runs entirely in your browser and saves as you go.
 
 ## Running it
 
@@ -104,6 +119,10 @@ anchors face each other. No separate "straight" and "curved" code paths.
 
 Template thumbnails are produced by `renderToCanvas` — the same renderer the board
 uses — so a preview can never drift from what gets inserted.
+
+## Licence
+
+[MIT](LICENSE) — free to use, modify and distribute.
 
 ## Credits
 

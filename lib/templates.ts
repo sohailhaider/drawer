@@ -279,11 +279,21 @@ class Sheet {
       const my = (from.y + to.y) / 2;
       const horizontal = Math.abs(to.x - from.x) > Math.abs(to.y - from.y);
       const t = textAt(opts.label, 0, 0, 12);
-      this.add({
-        ...t,
-        x: horizontal ? mx - t.w / 2 : mx + 8,
-        y: horizontal ? my - t.h - 6 : my - t.h / 2,
-      });
+      let x: number;
+      let y: number;
+      if (horizontal) {
+        x = mx - t.w / 2;
+        // A label wider than the gap between the nodes would sit on top of
+        // them, so lift it clear of both instead.
+        y =
+          t.w > Math.abs(to.x - from.x) - 8
+            ? Math.min(ab.y, bb.y) - t.h - 10
+            : my - t.h - 6;
+      } else {
+        x = mx + 8;
+        y = my - t.h / 2;
+      }
+      this.add({ ...t, x, y });
     }
   }
 
