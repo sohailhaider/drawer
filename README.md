@@ -11,7 +11,28 @@ npm install
 npm run dev     # http://localhost:3000
 ```
 
-`npm run build && npm start` for a production build.
+`npm run build` produces a fully static site in `out/` — the board is client-side
+only, so there is no server to run. Serve that folder with anything:
+
+```bash
+npx serve out
+```
+
+## Deploying
+
+A push to `main` builds and publishes to GitHub Pages via
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Enable it once in
+**Settings → Pages → Build and deployment → Source: GitHub Actions**; the site
+then lands at `https://<user>.github.io/drawer/`.
+
+Note that GitHub Pages only serves **private** repositories on paid plans. On a
+free account the repository has to be public for Pages to work — or deploy the
+same `out/` folder to Vercel, Netlify or Cloudflare Pages, all of which serve
+private repos on their free tiers.
+
+The workflow passes the project's base path (`/drawer`) to the build as
+`NEXT_PUBLIC_BASE_PATH`, which `next.config.mjs` turns into `basePath` and
+`assetPrefix`. To host at a domain root instead, leave that variable unset.
 
 ## What it does
 
