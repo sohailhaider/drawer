@@ -548,6 +548,12 @@ export default function Board() {
     const wp = screenToWorld(sp, camera);
     canvasRef.current?.setPointerCapture(e.pointerId);
     if (editingRef.current) commitEditing();
+    // The canvas no longer takes focus on click, so move focus off whatever
+    // panel control was last used, the way clicking the board used to.
+    const active = document.activeElement as HTMLElement | null;
+    if (active && active !== editorRef.current && active !== document.body) {
+      active.blur();
+    }
 
     if (tool === "pan" || spaceDown || e.button === 1) {
       gesture.current = { kind: "pan", start: sp, cam: camera };
@@ -1257,6 +1263,13 @@ export default function Board() {
         return;
       }
       if (key === "Escape") {
+        // Safety net: if an editor is open but somehow not focused, this
+        // handler sees the key instead of the textarea. Close it properly
+        // rather than leaving an orphaned empty element behind.
+        if (editingRef.current) {
+          commitEditing();
+          return;
+        }
         setSelectedIds(new Set());
         setTool("select");
         setShowHelp(false);
@@ -1312,6 +1325,7 @@ export default function Board() {
     deleteSelection,
     pickTool,
     startEditing,
+    commitEditing,
     zoomAt,
   ]);
 
@@ -1319,18 +1333,14 @@ export default function Board() {
 
   useEffect(() => {
     if (!editing) return;
-    // Focus on the next frame, not during the click that started the edit.
-    // pointerdown is followed by a compatibility mousedown, and that moves
-    // focus to the body — blurring the editor, committing an edit that never
-    // happened, and (for new text) deleting the empty element straight away.
-    const frame = requestAnimationFrame(() => {
-      const node = editorRef.current;
-      if (!node) return;
-      node.focus();
-      const len = node.value.length;
-      node.setSelectionRange(len, len);
-    });
-    return () => cancelAnimationFrame(frame);
+    const node = editorRef.current;
+    if (!node) return;
+    // Safe to focus immediately: the canvas suppresses the compatibility
+    // mousedown that would otherwise pull focus straight back out (see the
+    // canvas onMouseDown below).
+    node.focus();
+    const len = node.value.length;
+    node.setSelectionRange(len, len);
   }, [editing]);
 
   const editorStyle = useMemo(() => {
@@ -1511,6 +1521,13 @@ export default function Board() {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        // pointerdown is followed by a compatibility mousedown whose default
+        // action moves focus to the body. That blurred the text editor the
+        // instant it opened — committing an edit that never happened and
+        // deleting the empty element. The canvas needs no native focus
+        // behaviour of its own, and clicks that should end an edit already
+        // commit it explicitly in onPointerDown.
+        onMouseDown={(e) => e.preventDefault()}
         onPointerLeave={() => {
           setHoverId(null);
           setOverPort(false);
