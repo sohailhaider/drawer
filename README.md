@@ -2,7 +2,9 @@
 
 # Drawer
 
-**An infinite whiteboard for system design and low-level design diagrams.**
+**An infinite whiteboard for system design — draw the architecture, ask it the
+questions an interviewer would, then run traffic through it and watch where it
+gives way.**
 
 ### [→ Open the live board](https://sohailhaider.github.io/drawer/)
 
@@ -14,13 +16,33 @@
 
 </div>
 
-Pen, shapes, arrows, text and sticky notes on a pannable, zoomable canvas — plus a
-playbook that goes from the problem you have to the piece that fixes it, the
-questions to ask yourself before you draw, labelled
-icons for the usual parts of a system, AWS architecture templates, connectors that
-stay attached to the shapes they join, and alignment guides that snap things
-straight. Nothing to install and nothing to sign into: it runs entirely in your
-browser and saves as you go.
+Pen, shapes, arrows, text and sticky notes on a pannable, zoomable canvas, with
+labelled icons for the usual parts of a system, connectors that stay attached to
+the shapes they join, and guides that snap things straight. Nothing to install
+and nothing to sign into: it runs entirely in your browser and saves as you go.
+
+Then it does the two things a drawing on its own cannot.
+
+**Ask yourself the questions first.** How many requests a second is that,
+really? How much data, and how fast does it grow? What is the latency budget,
+what breaks first at 10×, what must never be counted twice? The **Ask yourself**
+tab has fourteen of them in four sections, each with the answers people usually
+land on and the sums behind them — `daily actives × actions per day ÷ 86 400`,
+`99.9% is 43 minutes a month`, `1 KB × 10 M a day ≈ 3.6 TB a year`. Any question
+drops onto the board as a sticky note so the reasoning sits beside the boxes,
+and the **Playbook** tab answers the other direction: pick the problem you have
+("more traffic than one server can take", "retries create duplicates") and drop
+in a small captioned diagram of the fix, trade-off included.
+
+**Then run traffic through what you drew.** Hit **Simulate**, set the requests a
+second, and every box gets its load and utilisation. Step it ×10, add or remove
+instances, or take a box down and watch the load balancer send its traffic to
+whatever is left. The panel says what is over capacity, what gives way first and
+at what multiple of today's traffic, what is a single point of failure, and what
+goes dark when you kill it — no modelling to set up, because the shapes you drew
+already say what they are.
+
+![Simulation running over a drawing: a user, a CDN and a load balancer in front of four servers, each box carrying its load and utilisation, with one server taken down](docs/simulate.webp)
 
 ## Running it
 
@@ -70,10 +92,11 @@ The workflow passes the project's base path (`/drawer`) to the build as
 - **Format text** — a toolbar appears above whatever you're typing in, with size,
   bold, alignment and colour. Works on free text, sticky notes and shape labels.
 - **Playbook** — a list of common problems ("more traffic than one server can
-  take", "retries create duplicates"), each with the fixes under it: load balancer, index, cache, replicas, shards, CDN, queue,
-  idempotency key, outbox, rate limiting, timeouts, circuit breaker, monitoring.
-  Picking one drops a small captioned diagram of it — with its trade-off written
-  underneath — onto the board.
+  take", "retries create duplicates"), each with the fixes under it: load
+  balancer, index, cache, replicas, shards, CDN, queue, idempotency key, outbox,
+  rate limiting, timeouts, circuit breaker, monitoring. Picking one drops a small
+  captioned diagram of it — with its trade-off written underneath — onto the
+  board.
 - **Simulate** — push traffic through the diagram and see where it gives way.
   Each box is read as a piece of infrastructure (from its icon, or from the
   words in its label), each arrow as a path traffic takes. Set the requests a
@@ -89,11 +112,11 @@ The workflow passes the project's base path (`/drawer`) to the build as
   board as a sticky note — the question as a bold heading, the answers under it —
   or take a whole section at once.
 - **Shapes** — the tab the dialog opens on: labelled icon nodes for the usual
-  parts of a system: users, mobile
-  and web clients, servers, load balancers, CDNs, gateways, databases, caches,
-  buckets, queues, workers, metrics, alerts and keys. A glyph is just a field on
-  an ordinary rectangle, so it moves, resizes, restyles and binds like anything
-  else you draw.
+  parts of a system — users, mobile and web clients, servers, load balancers,
+  CDNs, gateways, databases, caches, buckets, queues, workers, metrics, alerts
+  and keys. A glyph is just a field on an ordinary rectangle, so it moves,
+  resizes, restyles and binds like anything else you draw. It is also what the
+  simulation reads to know a database from a cache.
 - **Templates** — AWS system-design diagrams, an interview scaffold, and LLD
   diagrams (class, sequence, state machine, ER), plus a palette of ~40 labelled
   AWS service nodes grouped by category

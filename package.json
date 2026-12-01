@@ -2,7 +2,7 @@
   "name": "drawer",
   "version": "0.1.0",
   "private": true,
-  "description": "An infinite whiteboard for system design and LLD diagrams, with AWS templates and connectors that stay attached.",
+  "description": "An infinite whiteboard for system design: draw the architecture, work through the scaling questions, and run traffic through it to find the failure points.",
   "license": "MIT",
   "author": "Sohail Haider <https://github.com/sohailhaider>",
   "homepage": "https://sohailhaider.github.io/drawer/",
