@@ -17,6 +17,8 @@ interface Props {
   onClear: () => void;
   onHelp: () => void;
   onTemplates: () => void;
+  simulating: boolean;
+  onSimulate: () => void;
 }
 
 export const TopBar = memo(function TopBar(p: Props) {
@@ -88,6 +90,17 @@ export const TopBar = memo(function TopBar(p: Props) {
         >
           <Icon name="template" />
           <span>Templates</span>
+        </button>
+        <button
+          type="button"
+          className={`btn labelled${p.simulating ? " active" : ""}`}
+          onClick={p.onSimulate}
+          title="Run traffic through the diagram"
+          aria-label="Simulate"
+          aria-pressed={p.simulating}
+        >
+          <Icon name="pulse" />
+          <span>Simulate</span>
         </button>
       </div>
 

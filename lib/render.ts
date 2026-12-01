@@ -541,6 +541,62 @@ function drawHighlight(ctx: CanvasRenderingContext2D, cam: Camera, box: Box) {
   ctx.restore();
 }
 
+export type BadgeTone = "ok" | "warn" | "hot" | "over" | "down" | "idle";
+
+export interface SimBadge {
+  text: string;
+  tone: BadgeTone;
+}
+
+const BADGE_COLORS: Record<BadgeTone, string> = {
+  ok: "#13883f",
+  warn: "#b08000",
+  hot: "#e07000",
+  over: "#e5484d",
+  down: "#1f2328",
+  idle: "#8a8f98",
+};
+
+/**
+ * A pill above each node with what the model made of it. Drawn in screen space
+ * so it stays readable at any zoom, and only by the board — an exported PNG
+ * carries the diagram, not the read-out.
+ */
+function drawSimBadges(
+  ctx: CanvasRenderingContext2D,
+  cam: Camera,
+  elements: Element[],
+  sim: Map<string, SimBadge>,
+) {
+  ctx.save();
+  ctx.font = fontFor(11, true);
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "center";
+  for (const el of elements) {
+    const badge = sim.get(el.id);
+    if (!badge) continue;
+    const b = bounds(el);
+    const tl = worldToScreen({ x: b.x, y: b.y }, cam);
+    const w = b.w * cam.zoom;
+    if (badge.tone === "down") {
+      ctx.fillStyle = "rgba(247, 247, 245, 0.66)";
+      ctx.fillRect(tl.x, tl.y, w, b.h * cam.zoom);
+    }
+    const padX = 7;
+    const textW = ctx.measureText(badge.text).width;
+    const pillW = textW + padX * 2;
+    const pillH = 18;
+    const x = tl.x + w / 2 - pillW / 2;
+    const y = tl.y - pillH - 6;
+    ctx.fillStyle = BADGE_COLORS[badge.tone];
+    roundRectPath(ctx, x, y, pillW, pillH, 9);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(badge.text, x + pillW / 2, y + pillH / 2 + 0.5);
+  }
+  ctx.restore();
+}
+
 export interface SceneOptions {
   elements: Element[];
   camera: Camera;
@@ -555,6 +611,8 @@ export interface SceneOptions {
   hideIds?: Set<string>;
   /** Shapes whose label is being edited — draw the shape, not the label. */
   hideLabelIds?: Set<string>;
+  /** Simulation read-outs, drawn over the nodes they belong to. */
+  sim?: Map<string, SimBadge> | null;
   /** Box of the element currently offering connection ports. */
   ports?: Box | null;
   /** Box of the element a connector would snap to on release. */
@@ -584,6 +642,8 @@ export function drawScene(ctx: CanvasRenderingContext2D, o: SceneOptions) {
   }
   if (o.draft) drawElement(ctx, o.draft);
   ctx.restore();
+
+  if (o.sim && o.sim.size > 0) drawSimBadges(ctx, cam, o.elements, o.sim);
 
   if (o.highlight) drawHighlight(ctx, cam, o.highlight);
 

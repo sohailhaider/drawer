@@ -60,6 +60,7 @@ import {
   renderToCanvas,
   shapeLabelLayout,
   wrapText,
+  type SimBadge,
 } from "@/lib/render";
 import type {
   Box,
@@ -71,6 +72,7 @@ import type {
   Style,
   Tool,
 } from "@/lib/types";
+import { formatRate, simulate, type Overrides } from "@/lib/simulate";
 import { SNAP_THRESHOLD, snapMove, type Guide } from "@/lib/snap";
 import { CONNECTOR_WIDTH } from "@/lib/templates";
 import { useScene } from "@/lib/useScene";
@@ -79,6 +81,7 @@ import { FormatBar, formatOf, type TextFormat } from "./FormatBar";
 import { HelpOverlay } from "./HelpOverlay";
 import { Icon } from "./Icon";
 import { StylePanel } from "./StylePanel";
+import { SimPanel } from "./SimPanel";
 import { TemplatePicker } from "./TemplatePicker";
 import { Toolbar } from "./Toolbar";
 import { TopBar } from "./TopBar";
@@ -162,6 +165,10 @@ export default function Board() {
   const [spaceDown, setSpaceDown] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
+  const [showSim, setShowSim] = useState(false);
+  const [simRps, setSimRps] = useState(1000);
+  const [simOverrides, setSimOverrides] = useState<Map<string, Overrides>>(new Map());
+  const [simDown, setSimDown] = useState<Set<string>>(new Set());
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [loaded, setLoaded] = useState(false);
   const [cursorHandle, setCursorHandle] = useState<Handle | null>(null);
@@ -301,6 +308,39 @@ export default function Board() {
 
   /* -------------------------------- draw -------------------------------- */
 
+  /*
+   * The model re-runs whenever the board or the inputs change — it is a pass
+   * over a graph of a few dozen boxes, so there is nothing to debounce.
+   */
+  const simResult = useMemo(
+    () =>
+      showSim
+        ? simulate(elements, { rps: simRps, overrides: simOverrides, down: simDown })
+        : null,
+    [showSim, elements, simRps, simOverrides, simDown],
+  );
+
+  const simBadges = useMemo(() => {
+    if (!simResult) return null;
+    const map = new Map<string, SimBadge>();
+    for (const n of simResult.nodes) {
+      if (n.down) {
+        map.set(n.id, { text: "down", tone: "down" });
+      } else if (n.role === "client") {
+        map.set(n.id, { text: `${formatRate(n.load)}/s`, tone: "idle" });
+      } else if (n.load <= 0) {
+        map.set(n.id, { text: "no traffic", tone: "idle" });
+      } else {
+        const u = n.utilisation;
+        map.set(n.id, {
+          text: `${formatRate(n.load)}/s · ${Math.round(u * 100)}%`,
+          tone: u >= 1 ? "over" : u >= 0.75 ? "hot" : u >= 0.5 ? "warn" : "ok",
+        });
+      }
+    }
+    return map;
+  }, [simResult]);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !size.w || !size.h) return;
@@ -334,6 +374,7 @@ export default function Board() {
       ports: portsBox,
       highlight: highlightBox,
       guides,
+      sim: simBadges,
     });
   }, [
     elements,
@@ -348,6 +389,7 @@ export default function Board() {
     portsBox,
     highlightBox,
     guides,
+    simBadges,
   ]);
 
   /* ------------------------------ helpers ------------------------------- */
@@ -1742,6 +1784,8 @@ export default function Board() {
         onClear={clearBoard}
         onHelp={() => setShowHelp((v) => !v)}
         onTemplates={() => setShowTemplates(true)}
+        simulating={showSim}
+        onSimulate={() => setShowSim((v) => !v)}
       />
 
       {/*
@@ -1769,6 +1813,36 @@ export default function Board() {
         />
 
         <Toolbar tool={tool} onPick={pickTool} />
+
+        {showSim && (
+          <SimPanel
+            result={simResult}
+            rps={simRps}
+            onRps={setSimRps}
+            onOverride={(id, patch) =>
+              setSimOverrides((prev) => {
+                const next = new Map(prev);
+                next.set(id, { ...next.get(id), ...patch });
+                return next;
+              })
+            }
+            onToggleDown={(id) =>
+              setSimDown((prev) => {
+                const next = new Set(prev);
+                if (next.has(id)) next.delete(id);
+                else next.add(id);
+                return next;
+              })
+            }
+            onSelect={(ids) => setSelectedIds(new Set(ids))}
+            onReset={() => {
+              setSimRps(1000);
+              setSimOverrides(new Map());
+              setSimDown(new Set());
+            }}
+            onClose={() => setShowSim(false)}
+          />
+        )}
       </div>
 
       <a

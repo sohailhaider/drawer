@@ -74,6 +74,14 @@ The workflow passes the project's base path (`/drawer`) to the build as
   idempotency key, outbox, rate limiting, timeouts, circuit breaker, monitoring.
   Picking one drops a small captioned diagram of it — with its trade-off written
   underneath — onto the board.
+- **Simulate** — push traffic through the diagram and see where it gives way.
+  Each box is read as a piece of infrastructure (from its icon, or from the
+  words in its label), each arrow as a path traffic takes. Set the requests a
+  second, step it ×10, add or remove instances, or take a box down, and the
+  board shows the load and utilisation on every node while the panel lists what
+  is wrong: what is over capacity, what gives way first and at what multiple of
+  today's traffic, what is a single point of failure, and what goes dark when
+  you kill something.
 - **Ask yourself** — the questions worth answering before you draw (how many
   requests a second, how much data, what the latency budget is, what breaks first
   at 10×, what must never be counted twice), each with the answers people usually
@@ -117,6 +125,7 @@ Press `?` in the app for the full shortcut list.
 | `lib/stencils.ts` | The icon nodes you can drop on the board, grouped and coloured by role. |
 | `lib/playbook.ts` | Problems, the fixes under each one, and the small diagram each fix inserts. |
 | `lib/questions.ts` | The questions to ask yourself, their usual answers, and the sticky notes they insert. |
+| `lib/simulate.ts` | Reads the board as a graph, pushes traffic through it, and writes the findings. |
 | `lib/render.ts` | All canvas drawing: grid, elements, selection chrome, PNG export. |
 | `lib/useScene.ts` | Element list plus undo/redo. A drag calls `begin()`/`end()` so the whole gesture lands as one history entry. |
 | `lib/board.ts` | Defaults, palettes, element factories, save/load/parse. |
@@ -148,6 +157,22 @@ anchors face each other. No separate "straight" and "curved" code paths.
 Template thumbnails are produced by `renderToCanvas` — the same renderer the board
 uses — so a preview can never drift from what gets inserted. The same goes for the
 shape palette: every stencil in it is a picture of the node you are about to get.
+
+**The simulation** needs no extra modelling from you, because the board already
+carries the type: a stencil knows its icon, and a template node knows its name.
+`roleOf` turns that into a role — database, cache, queue, balancer, worker and so
+on — and each role brings a default capacity, service time and instance count.
+Traffic enters at the clients (or at whatever nothing points to), follows the
+arrows, splits at a balancer, and is absorbed by a cache or CDN in proportion to
+its hit rate. Waiting time comes from the standard M/M/1 approximation, so delay
+climbs gently to about 70% utilisation and runs away after that — which is why a
+box at 95% is in much more trouble than the number suggests. A dashed connector
+reads as an exception path (a retry, an alarm, a dead-letter hop) and carries a
+tenth of the traffic beside it, off the user's clock.
+
+None of those defaults are measurements of your system, and the panel says so.
+They are there to make the argument concrete: change the number you disagree
+with, and watch which box turns red first.
 
 **Icons** are an optional `icon` field on a shape rather than a new element type.
 `drawIcon` paints the glyph and `shapeLabelLayout` lays the label out under it, so

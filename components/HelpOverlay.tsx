@@ -41,6 +41,7 @@ const SECTIONS: { title: string; items: [string, string][] }[] = [
       ["Start from a template", "Templates, top left"],
       ["Find a fix for a problem", "Templates → Playbook"],
       ["Questions to ask yourself", "Templates → Ask yourself"],
+      ["Run traffic through it", "Simulate, top left"],
     ],
   },
   {

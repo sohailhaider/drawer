@@ -28,6 +28,7 @@ export type IconName =
   | "close"
   | "keyboard"
   | "template"
+  | "pulse"
   | "more"
   | "touch"
   | "align-left"
@@ -63,6 +64,7 @@ const PATHS: Record<IconName, string> = {
   close: "M6 6l12 12M18 6L6 18",
   keyboard: "M4 7h16v10H4zM7 10h.01M11 10h.01M15 10h.01M8 14h8",
   template: "M4 5h16v14H4zM4 9.5h16M9.5 9.5V19",
+  pulse: "M3 12.5h3.6l2.7-7 4 14.5 2.8-7.5H21",
   more: "M12 5.6h.01M12 12h.01M12 18.4h.01",
   touch: "M9 11.5V6a1.6 1.6 0 013.2 0v8M12.2 10.3a1.5 1.5 0 013 0V15m0-3.2a1.5 1.5 0 013 0V17a4.5 4.5 0 01-4.5 4.5h-2a4.3 4.3 0 01-3.4-1.7l-2.6-3.4a1.6 1.6 0 012.4-2.1l1 1.1",
   "align-left": "M4 6h16M4 10.5h10M4 15h16M4 19.5h10",

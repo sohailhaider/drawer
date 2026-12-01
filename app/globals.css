@@ -787,6 +787,329 @@ kbd {
   transform: translateY(-1px);
 }
 
+/* ---------------------------- simulation ------------------------------ */
+
+.sim-panel {
+  top: 72px;
+  right: 16px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 13px;
+  width: 322px;
+  max-height: calc(100vh - 160px);
+  padding: 13px 6px 13px 13px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sim-panel > * {
+  padding-right: 7px;
+}
+
+.sim-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding-right: 0;
+}
+
+.sim-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sim-head p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.sim-traffic label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 550;
+}
+
+.sim-traffic-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sim-traffic input {
+  width: 88px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sim-traffic input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.sim-chip {
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.sim-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.sim-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.sim-stats div {
+  padding: 8px 9px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.sim-stats strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sim-stats span {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.sim-findings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sim-finding {
+  display: flex;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sim-finding:hover {
+  border-color: var(--accent);
+}
+
+.sim-finding > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sim-finding strong {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.sim-finding span span,
+.sim-finding > span > span {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.sim-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.sim-finding.critical .sim-dot {
+  background: #e5484d;
+}
+
+.sim-finding.warning .sim-dot {
+  background: #f0a000;
+}
+
+.sim-finding.note .sim-dot {
+  background: #2f6fed;
+}
+
+.sim-nodes h3 {
+  margin: 0 0 7px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 550;
+}
+
+.sim-node {
+  padding: 8px 0 9px;
+  border-top: 1px solid var(--border);
+}
+
+.sim-node-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sim-node-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sim-node-name:hover {
+  color: var(--accent);
+}
+
+.sim-util {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sim-node.ok .sim-util {
+  color: #13883f;
+}
+
+.sim-node.warn .sim-util,
+.sim-node.hot .sim-util {
+  color: #b86e00;
+}
+
+.sim-node.over .sim-util,
+.sim-node.down .sim-util {
+  color: var(--danger);
+}
+
+.sim-bar {
+  height: 5px;
+  margin: 6px 0 6px;
+  border-radius: 3px;
+  background: var(--hover);
+  overflow: hidden;
+}
+
+.sim-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--muted);
+  transition: width 0.15s ease;
+}
+
+.sim-node.ok .sim-bar i {
+  background: #13883f;
+}
+
+.sim-node.warn .sim-bar i {
+  background: #d8a200;
+}
+
+.sim-node.hot .sim-bar i {
+  background: #ed7100;
+}
+
+.sim-node.over .sim-bar i {
+  background: var(--danger);
+}
+
+.sim-node.down {
+  opacity: 0.62;
+}
+
+.sim-node-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.sim-steppers {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.sim-steppers button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--icon);
+  cursor: pointer;
+}
+
+.sim-steppers button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.sim-steppers b {
+  min-width: 22px;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.sim-kill {
+  width: auto !important;
+  padding: 0 7px;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 550;
+}
+
+.sim-kill.on {
+  border-color: var(--danger) !important;
+  background: var(--danger-soft);
+  color: var(--danger) !important;
+}
+
+.sim-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 /* --------------------------- context menu ----------------------------- */
 
 .menu-catcher {
@@ -1114,6 +1437,16 @@ kbd {
     gap: 16px;
     padding: 10px 12px;
     overflow-x: auto;
+  }
+
+  /*
+   * In the dock the simulation panel is just another stacked card, so it takes
+   * the full width and gives the board back most of the screen.
+   */
+  .sim-panel {
+    width: 100%;
+    max-height: 44dvh;
+    order: -1;
   }
 
   .panel section {
