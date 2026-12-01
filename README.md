@@ -12,7 +12,8 @@ gives way.**
 [![Built with Next.js](https://img.shields.io/badge/Next.js-15-1f2328?style=flat-square)](https://nextjs.org)
 [![No backend](https://img.shields.io/badge/backend-none-7aa116?style=flat-square)](#how-its-put-together)
 
-![A three-tier AWS web application diagram on the Drawer board](docs/screenshot.jpg)
+<img width="2513" height="1300" alt="image" src="https://github.com/user-attachments/assets/88b94d94-6f21-44e1-ad57-ae881f657ca3" />
+
 
 </div>
 
