@@ -14,10 +14,13 @@
 
 </div>
 
-Pen, shapes, arrows, text and sticky notes on a pannable, zoomable canvas — plus AWS
-architecture templates, connectors that stay attached to the shapes they join, and
-alignment guides that snap things straight. Nothing to install and nothing to sign
-into: it runs entirely in your browser and saves as you go.
+Pen, shapes, arrows, text and sticky notes on a pannable, zoomable canvas — plus a
+playbook that goes from the problem you have to the piece that fixes it, the
+questions to ask yourself before you draw, labelled
+icons for the usual parts of a system, AWS architecture templates, connectors that
+stay attached to the shapes they join, and alignment guides that snap things
+straight. Nothing to install and nothing to sign into: it runs entirely in your
+browser and saves as you go.
 
 ## Running it
 
@@ -66,6 +69,23 @@ The workflow passes the project's base path (`/drawer`) to the build as
   delete). On a touch screen, press and hold instead.
 - **Format text** — a toolbar appears above whatever you're typing in, with size,
   bold, alignment and colour. Works on free text, sticky notes and shape labels.
+- **Playbook** — a list of common problems ("more traffic than one server can
+  take", "retries create duplicates"), each with the fixes under it: load balancer, index, cache, replicas, shards, CDN, queue,
+  idempotency key, outbox, rate limiting, timeouts, circuit breaker, monitoring.
+  Picking one drops a small captioned diagram of it — with its trade-off written
+  underneath — onto the board.
+- **Ask yourself** — the questions worth answering before you draw (how many
+  requests a second, how much data, what the latency budget is, what breaks first
+  at 10×, what must never be counted twice), each with the answers people usually
+  land on and the back-of-envelope sums behind them. Any question drops onto the
+  board as a sticky note — the question as a bold heading, the answers under it —
+  or take a whole section at once.
+- **Shapes** — the tab the dialog opens on: labelled icon nodes for the usual
+  parts of a system: users, mobile
+  and web clients, servers, load balancers, CDNs, gateways, databases, caches,
+  buckets, queues, workers, metrics, alerts and keys. A glyph is just a field on
+  an ordinary rectangle, so it moves, resizes, restyles and binds like anything
+  else you draw.
 - **Templates** — AWS system-design diagrams, an interview scaffold, and LLD
   diagrams (class, sequence, state machine, ER), plus a palette of ~40 labelled
   AWS service nodes grouped by category
@@ -93,6 +113,10 @@ Press `?` in the app for the full shortcut list.
 | `lib/geometry.ts` | Coordinate transforms, bounding boxes, hit testing, resize maths, and `applyBindings` — the connector engine. |
 | `lib/snap.ts` | Alignment guide detection and drag snapping. |
 | `lib/templates.ts` | The AWS palette, node factories, the `Sheet` layout builder and every template definition. |
+| `lib/icons.ts` | The glyph set, drawn straight onto the canvas in a 24 x 24 box — no images, no extra element type. |
+| `lib/stencils.ts` | The icon nodes you can drop on the board, grouped and coloured by role. |
+| `lib/playbook.ts` | Problems, the fixes under each one, and the small diagram each fix inserts. |
+| `lib/questions.ts` | The questions to ask yourself, their usual answers, and the sticky notes they insert. |
 | `lib/render.ts` | All canvas drawing: grid, elements, selection chrome, PNG export. |
 | `lib/useScene.ts` | Element list plus undo/redo. A drag calls `begin()`/`end()` so the whole gesture lands as one history entry. |
 | `lib/board.ts` | Defaults, palettes, element factories, save/load/parse. |
@@ -122,7 +146,13 @@ square to each shape, and collapses to a straight line by itself when the two
 anchors face each other. No separate "straight" and "curved" code paths.
 
 Template thumbnails are produced by `renderToCanvas` — the same renderer the board
-uses — so a preview can never drift from what gets inserted.
+uses — so a preview can never drift from what gets inserted. The same goes for the
+shape palette: every stencil in it is a picture of the node you are about to get.
+
+**Icons** are an optional `icon` field on a shape rather than a new element type.
+`drawIcon` paints the glyph and `shapeLabelLayout` lays the label out under it, so
+hit testing, resizing, binding, export, save and load needed no changes at all —
+and a board file written before icons existed still opens.
 
 ## Licence
 

@@ -56,6 +56,7 @@ import {
   fontFor,
   isLabelled,
   measureTextBox,
+  noteLines,
   renderToCanvas,
   shapeLabelLayout,
   wrapText,
@@ -388,10 +389,7 @@ export default function Board() {
           return [{ ...el, text, w: m.w, h: m.h }];
         }
         if (el.type === "note") {
-          ctx.save();
-          ctx.font = fontFor(el.fontSize, el.bold);
-          const lines = wrapText(ctx, el.text, Math.max(el.w - NOTE_PADDING * 2, 10));
-          ctx.restore();
+          const lines = noteLines(ctx, el);
           const needed = lines.length * el.fontSize * 1.35 + NOTE_PADDING * 2;
           return [{ ...el, h: Math.max(el.h, needed) }];
         }
@@ -1796,7 +1794,10 @@ export default function Board() {
             <Icon name="template" />
             Start from a template
           </button>
-          <p>System design on AWS, low-level design, or a blank canvas — just draw.</p>
+          <p>
+            Pick the problem you have, drop in a shape or a whole diagram — or just
+            draw on the blank canvas.
+          </p>
         </div>
       )}
 

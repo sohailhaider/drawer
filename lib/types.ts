@@ -1,3 +1,5 @@
+import type { NodeIcon } from "./icons";
+
 export type Tool =
   | "select"
   | "pan"
@@ -39,6 +41,8 @@ export interface ShapeElement extends BaseElement {
   label?: string;
   labelSize?: number;
   labelColor?: string;
+  /** Glyph drawn above the label, with the label laid out under it. */
+  icon?: NodeIcon;
 }
 
 export type Side = "top" | "right" | "bottom" | "left";
@@ -81,6 +85,8 @@ export interface NoteElement extends BaseElement {
   type: "note";
   text: string;
   fontSize: number;
+  /** Draws the first paragraph as a heading, so a note can carry a title. */
+  titleBold?: boolean;
 }
 
 export type Element =

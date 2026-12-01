@@ -16,10 +16,12 @@ import type {
   Camera,
   Element,
   LineElement,
+  NoteElement,
   Point,
   ShapeElement,
 } from "./types";
 import type { Guide } from "./snap";
+import { drawIcon, isNodeIcon } from "./icons";
 
 export const FONT_FAMILY =
   '"Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -182,6 +184,29 @@ export function wrapText(
   return out;
 }
 
+/**
+ * A note's wrapped lines, measured paragraph by paragraph so the first one can
+ * be a bold heading. Shared by the renderer and the auto-grow on edit, so the
+ * two always agree on how tall the sticky needs to be.
+ */
+export function noteLines(
+  ctx: CanvasRenderingContext2D,
+  el: NoteElement,
+  text = el.text,
+): { line: string; bold: boolean }[] {
+  const maxWidth = Math.max(el.w - NOTE_PADDING * 2, 10);
+  const out: { line: string; bold: boolean }[] = [];
+  ctx.save();
+  text.split("\n").forEach((paragraph, i) => {
+    const bold = el.bold === true || (el.titleBold === true && i === 0);
+    ctx.font = fontFor(el.fontSize, bold);
+    const lines = paragraph === "" ? [""] : wrapText(ctx, paragraph, maxWidth);
+    for (const line of lines) out.push({ line, bold });
+  });
+  ctx.restore();
+  return out;
+}
+
 export interface LabelLayout {
   lines: string[];
   lineHeight: number;
@@ -193,6 +218,23 @@ export interface LabelLayout {
   top: number;
   height: number;
   box: Box;
+}
+
+/**
+ * Where a node's glyph sits: centred across the top, scaled to the box, and
+ * never so large that the label has nowhere to go.
+ */
+export function shapeIconLayout(
+  el: ShapeElement,
+): { size: number; x: number; y: number } | null {
+  if (!el.icon || !isNodeIcon(el.icon)) return null;
+  const b = bounds(el);
+  const size = Math.max(12, Math.min(26, Math.min(b.w * 0.5, b.h * 0.4)));
+  return {
+    size,
+    x: b.x + (b.w - size) / 2,
+    y: b.y + Math.max(5, Math.min(b.h * 0.12, 12)),
+  };
 }
 
 /** Shared by the canvas renderer and the HTML editing overlay, so both agree. */
@@ -219,8 +261,15 @@ export function shapeLabelLayout(
 
   const lineHeight = fontSize * 1.3;
   const height = lines.length * lineHeight;
+  // With a glyph, the label is centred in whatever is left below it; without
+  // one this is the plain "centre in the box" rule.
+  const icon = shapeIconLayout(el);
+  const ceiling = icon ? icon.y + icon.size + 5 : box.y;
+  const free = box.y + box.h - ceiling;
   const top =
-    align === "left" ? box.y + padY : box.y + Math.max((box.h - height) / 2, padY);
+    align === "left"
+      ? ceiling + (icon ? 0 : padY)
+      : ceiling + Math.max((free - height) / 2, icon ? 1 : padY);
   return { lines, lineHeight, fontSize, align, padX, padY, top, height, box };
 }
 
@@ -282,7 +331,6 @@ export function drawElement(ctx: CanvasRenderingContext2D, el: Element) {
     ctx.fill();
     ctx.restore();
 
-    ctx.font = fontFor(el.fontSize, el.bold);
     ctx.textBaseline = "top";
     ctx.fillStyle = el.stroke;
     const align: Align = el.align ?? "left";
@@ -293,9 +341,9 @@ export function drawElement(ctx: CanvasRenderingContext2D, el: Element) {
         : align === "right"
           ? b.x + b.w - NOTE_PADDING
           : b.x + b.w / 2;
-    const lines = wrapText(ctx, el.text, Math.max(b.w - NOTE_PADDING * 2, 10));
     const lh = el.fontSize * 1.35;
-    lines.forEach((line, i) => {
+    noteLines(ctx, el).forEach(({ line, bold }, i) => {
+      ctx.font = fontFor(el.fontSize, bold);
       ctx.fillText(line, tx, b.y + NOTE_PADDING + i * lh);
     });
     ctx.restore();
@@ -322,6 +370,10 @@ export function drawElement(ctx: CanvasRenderingContext2D, el: Element) {
   }
   if (el.strokeWidth > 0) ctx.stroke();
   if (el.type === "arrow") drawArrowHead(ctx, el);
+  if (isLabelled(el)) {
+    const icon = shapeIconLayout(el);
+    if (icon && el.icon) drawIcon(ctx, el.icon, icon.x, icon.y, icon.size, el.stroke);
+  }
   if (isLabelled(el) && el.label && el.label.trim()) drawShapeLabel(ctx, el);
   ctx.restore();
 }

@@ -518,6 +518,7 @@ kbd {
 
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   margin: 14px 0 2px;
   border-bottom: 1px solid var(--border);
@@ -653,6 +654,137 @@ kbd {
   margin: 4px 0 0;
   color: var(--muted);
   font-size: 12px;
+}
+
+/* ----------------------------- playbook ------------------------------- */
+
+.playbook {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.playbook h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.problem-detail {
+  margin: 4px 0 11px 17px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.ask-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  align-items: start;
+  gap: 10px;
+}
+
+.ask-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 13px 11px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.ask-card strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.ask-card ul {
+  margin: 0;
+  padding-left: 15px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.ask-card li::marker {
+  color: var(--border);
+}
+
+.ask-add {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  transition: color 0.12s ease;
+}
+
+.ask-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 6px 18px -10px rgba(16, 24, 40, 0.4);
+}
+
+.ask-card:hover .ask-add,
+.ask-card:focus-visible .ask-add {
+  color: var(--accent);
+}
+
+.ask-all {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ask-all:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.stencil-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 9px;
+}
+
+.stencil-card {
+  display: grid;
+  place-items: center;
+  padding: 7px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease, transform 0.1s ease;
+}
+
+.stencil-card img {
+  width: 100%;
+  max-height: 74px;
+  object-fit: contain;
+}
+
+.stencil-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 5px 14px -8px rgba(16, 24, 40, 0.5);
+  transform: translateY(-1px);
 }
 
 /* --------------------------- context menu ----------------------------- */
@@ -1094,11 +1226,13 @@ kbd {
   .swatch:hover,
   .color-dot:hover,
   .aws-chip:hover,
+  .stencil-card:hover,
   .template-card:hover,
   .empty-cta:hover {
     transform: none;
   }
 
+  .stencil-card:hover,
   .template-card:hover,
   .empty-cta:hover {
     border-color: var(--border);

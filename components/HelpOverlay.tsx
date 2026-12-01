@@ -39,6 +39,8 @@ const SECTIONS: { title: string; items: [string, string][] }[] = [
       ["Shape actions", "Right-click, or long press"],
       ["Format text", "Bar appears while typing"],
       ["Start from a template", "Templates, top left"],
+      ["Find a fix for a problem", "Templates → Playbook"],
+      ["Questions to ask yourself", "Templates → Ask yourself"],
     ],
   },
   {

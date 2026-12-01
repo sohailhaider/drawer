@@ -183,7 +183,7 @@ function textAt(text: string, x: number, y: number, fontSize = 13): TextElement 
 
 /* -------------------------------- builder -------------------------------- */
 
-class Sheet {
+export class Sheet {
   private items: Element[] = [];
   private byKey = new Map<string, Element>();
 
@@ -217,6 +217,12 @@ class Sheet {
 
   title(text: string, x = 0, y = -78) {
     return this.add(textAt(text, x, y, 24));
+  }
+
+  /** A title with a one-line gloss under it, used by the playbook snippets. */
+  caption(title: string, hint: string, y = -78) {
+    this.title(title, 0, y);
+    this.text(hint, 0, y + 34, 13);
   }
 
   /** Dashed container drawn behind everything else, e.g. a VPC or a cluster. */
